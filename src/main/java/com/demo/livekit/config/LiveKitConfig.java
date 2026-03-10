@@ -1,22 +1,16 @@
 package com.demo.livekit.config;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Configuration;
+import lombok.Data;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.stereotype.Component;
 
-@Configuration
+@Component
+@Data
+@ConfigurationProperties(prefix = "livekit.api")
 public class LiveKitConfig {
 
-    @Value("${livekit.api.key}")
     private String apiKey;
-
-    @Value("${livekit.api.secret}")
     private String apiSecret;
+    private String url;
 
-    public String getApiKey() {
-        return apiKey;
-    }
-
-    public String getApiSecret() {
-        return apiSecret;
-    }
 }

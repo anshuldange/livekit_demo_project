@@ -1,4 +1,4 @@
-package com.demo.livekit.model;
+package com.demo.livekit.dto;
 
 public class TokenResponse {
 
