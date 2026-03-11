@@ -14,6 +14,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/rooms")
 @AllArgsConstructor
+@CrossOrigin(origins = "*")
 public class RoomController {
 
     private RoomService roomService;

@@ -50,10 +50,26 @@ public class RoomService {
         Room room = roomRepository.findById(request.getId())
                 .orElseThrow(() -> new RuntimeException("Room not found"));
 
-        if(room.getIsPrivate()){
-            if(!room.getPassword().equals(request.getPassword())){
-                throw new RuntimeException("Invalid password");
-            }
+        // CASE 1: Private room but password not provided
+        if (room.getIsPrivate() && (request.getPassword() == null || request.getPassword().isEmpty())) {
+            return new JoinRoomResponse(
+                    null,
+                    room.getRoomName(),
+                    true,   // passwordRequired
+                    false,  // invalidPassword
+                    "Password required"
+            );
+        }
+
+        // CASE 2: Private room but wrong password
+        if (room.getIsPrivate() && !room.getPassword().equals(request.getPassword())) {
+            return new JoinRoomResponse(
+                    null,
+                    room.getRoomName(),
+                    true,
+                    true,   // invalidPassword
+                    "Invalid password"
+            );
         }
 
         Participant existingParticipant = participantRepository
@@ -66,31 +82,29 @@ public class RoomService {
             participant.setRoomId(room.getId());
             participant.setUserName(request.getUserName());
             participant.setJoinedAt(LocalDateTime.now());
-            participantRepository.save(participant);
 
-            String token = liveKitService.generateToken(
-                    room.getRoomName(),
-                    request.getUserName()
-            );
-            log.info("Joined room...");
-            return new JoinRoomResponse(token, room.getRoomName());
+            participantRepository.save(participant);
         }
 
-        if (existingParticipant.getLeftAt() != null){
-            log.info("User already left room...");
+        if(existingParticipant != null && existingParticipant.getLeftAt() != null){
             existingParticipant.setJoinedAt(LocalDateTime.now());
             existingParticipant.setLeftAt(null);
-//            participantRepository.save(existingParticipant);
-
         }
 
         String token = liveKitService.generateToken(
                 room.getRoomName(),
                 request.getUserName()
         );
+
         log.info("Joined room...");
 
-        return new JoinRoomResponse(token, room.getRoomName());
+        return new JoinRoomResponse(
+                token,
+                room.getRoomName(),
+                false,
+                false,
+                "Joined successfully"
+        );
     }
 
     public void leaveRoom(LeaveRoomRequest leaveRoomRequest) {

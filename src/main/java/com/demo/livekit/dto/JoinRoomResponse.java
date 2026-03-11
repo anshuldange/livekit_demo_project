@@ -9,5 +9,8 @@ public class JoinRoomResponse {
 
     private String token;
     private String roomName;
+    private Boolean passwordRequired;
+    private Boolean invalidPassword;
+    private String message;
 
 }
