@@ -55,6 +55,7 @@ public class RoomService {
             return new JoinRoomResponse(
                     null,
                     room.getRoomName(),
+                    room.getId(),
                     true,   // passwordRequired
                     false,  // invalidPassword
                     "Password required"
@@ -66,6 +67,7 @@ public class RoomService {
             return new JoinRoomResponse(
                     null,
                     room.getRoomName(),
+                    room.getId(),
                     true,
                     true,   // invalidPassword
                     "Invalid password"
@@ -101,6 +103,7 @@ public class RoomService {
         return new JoinRoomResponse(
                 token,
                 room.getRoomName(),
+                room.getId(),
                 false,
                 false,
                 "Joined successfully"

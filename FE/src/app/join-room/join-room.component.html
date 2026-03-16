@@ -1,0 +1,91 @@
+<div class="join-container">
+
+  <h1 class="main-title">Tatva Meet</h1>
+
+  <div class="join-card">
+    <div class="logo-area">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M15 10L19.5528 7.26834C20.4227 6.74646 21.5 7.37191 21.5 8.38555V15.6144C21.5 16.6281 20.4227 17.2535 19.5528 16.7317L15 14V10Z"
+          fill="#2563EB" />
+        <rect x="2.5" y="6.5" width="13" height="11" rx="2.5" fill="#2563EB" />
+      </svg>
+      <h1>MeetApp</h1>
+    </div>
+
+    <h2>Join a Meeting</h2>
+    <p class="subtitle">Enter your name and the room code to connect.</p>
+
+    <div class="form-group">
+      <label for="name">Your Name</label>
+      <input id="name" type="text" [(ngModel)]="name" placeholder="E.g. Anshul Dange">
+    </div>
+
+    <div class="form-group">
+      <label for="room">Room ID / Name</label>
+      <input id="room" type="text" [(ngModel)]="room" placeholder="Enter Room ID or Name">
+    </div>
+
+    <!-- Password for Joining Private Rooms -->
+    <div class="form-group slide-down" *ngIf="!isCreating && isJoiningPrivate">
+      <label for="joinPassword">Room Password</label>
+      <input id="joinPassword" type="password" [(ngModel)]="joinPassword" placeholder="Enter room password">
+    </div>
+
+    <!-- Error Message Display -->
+    <div *ngIf="joinErrorMessage" class="error-message">
+      {{ joinErrorMessage }}
+    </div>
+
+    <div class="form-group" *ngIf="isCreating">
+      <label>Room Privacy</label>
+      <div class="radio-group">
+        <label class="radio-label">
+          <input type="radio" name="privacy" [value]="false" [(ngModel)]="isPrivate">
+          <span>Public</span>
+        </label>
+        <label class="radio-label">
+          <input type="radio" name="privacy" [value]="true" [(ngModel)]="isPrivate">
+          <span>Private (Requires Password)</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-group slide-down" *ngIf="isCreating && isPrivate">
+      <label for="password">Room Password</label>
+      <input id="password" type="password" [(ngModel)]="password" placeholder="Enter a secure password">
+    </div>
+
+    <div class="button-group" *ngIf="!isCreating">
+      <button class="join-btn" (click)="join()" [disabled]="!name || !room">
+        Join Room
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" />
+        </svg>
+      </button>
+
+      <button class="create-btn" (click)="startCreating()" [disabled]="!name">
+        Create Room
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="button-group horizontal-group" *ngIf="isCreating">
+      <button class="create-btn" (click)="cancelCreating()">
+        Cancel
+      </button>
+
+      <button class="join-btn" (click)="confirmCreate()" [disabled]="!name || (isPrivate && !password)">
+        Start Room
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>

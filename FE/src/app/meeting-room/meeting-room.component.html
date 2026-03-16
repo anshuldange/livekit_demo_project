@@ -1,0 +1,254 @@
+<div class="gm-layout">
+
+  <!-- ══════════════ TOP BAR ══════════════════════════════════════════════ -->
+  <header class="gm-topbar">
+    <div class="gm-top-left">
+      <div class="gm-room-info">
+        <span class="gm-room-name">{{ room }}</span>
+        <span class="gm-room-time">{{ currentTime }}</span>
+      </div>
+    </div>
+    <div class="gm-top-right">
+      <div class="gm-live-badge" *ngIf="isRecording" style="color: var(--red); border-color: rgba(234, 67, 53, 0.35); background: rgba(234, 67, 53, 0.12);">
+        <span class="gm-pulse" style="background: var(--red);"></span> REC
+      </div>
+      <div class="gm-live-badge" *ngIf="isCaptionOn">
+        <span class="gm-pulse"></span> LIVE CC
+      </div>
+      <div class="gm-participant-count">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+        </svg>
+        <span>{{ participantCount }}</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══════════════ STAGE ════════════════════════════════════════════════ -->
+  <div class="gm-stage" [class.gm-stage-chat]="isChatOpen" [class.gm-stage-tx]="isTranscriptOpen">
+
+    <!-- ── Video Grid ───────────────────────────────────────────────────── -->
+    <!-- LiveKit native tiles injected into #video-container -->
+    <div class="gm-video-grid" id="video-container"></div>
+
+    <!-- ── Local User Floating Tile (Removed - Using Grid Now) ────────────────────────────────── -->
+
+    <!-- ── Live Caption Strip ────────────────────────────────────────────── -->
+    <div class="gm-caption" *ngIf="isCaptionOn && (liveCaption || interimCaption)">
+      <span class="gm-cap-who">{{ name }}:</span>
+      <span class="gm-cap-text">{{ liveCaption || interimCaption }}</span>
+    </div>
+
+  </div>
+
+
+
+  <!-- ══════════════ CHAT SIDEBAR ═════════════════════════════════════════ -->
+  <aside class="gm-sidebar" [class.gm-sidebar-open]="isChatOpen">
+    <div class="gm-sb-head">
+      <h3>In-call messages</h3>
+      <button class="gm-sb-x" (click)="toggleChat()">✕</button>
+    </div>
+    <div class="gm-sb-body">
+      <div class="gm-sb-notice">Messages are only visible to people in this call.</div>
+      <div class="gm-msg-list">
+        <div *ngFor="let msg of messages" class="gm-msg" [class.gm-msg-me]="msg.startsWith('Me:')">
+          <div class="gm-msg-who">
+            {{ msg.startsWith('Me:') ? 'You' : msg.split(':')[0] }}
+            <span class="gm-msg-ts">now</span>
+          </div>
+          <div class="gm-msg-text">{{ msg.substring(msg.indexOf(':') + 1).trim() }}</div>
+        </div>
+        <div *ngIf="messages.length === 0" class="gm-sb-empty">No messages yet</div>
+      </div>
+    </div>
+    <div class="gm-sb-foot">
+      <div class="gm-chat-input">
+        <input [(ngModel)]="message" (keyup.enter)="send()" placeholder="Send a message to everyone" type="text">
+        <button class="gm-send" (click)="send()" [disabled]="!message.trim()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══════════════ TRANSCRIPT PANEL ════════════════════════════════════ -->
+  <aside class="gm-transcript-panel" [class.gm-transcript-panel-open]="isTranscriptOpen">
+    <div class="gm-sb-head">
+      <h3>Transcript</h3>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="gm-sb-icon" (click)="clearTranscript()" *ngIf="transcripts.length > 0" title="Clear">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+          </svg>
+        </button>
+        <button class="gm-sb-x" (click)="toggleTranscript()">✕</button>
+      </div>
+    </div>
+    <div class="gm-sb-body">
+      <div class="gm-cc-hint" *ngIf="!isCaptionOn">
+        Enable <strong>CC</strong> from the right toolbar to start the transcript.
+      </div>
+      <div class="gm-interim" *ngIf="isCaptionOn && interimCaption">
+        <span class="gm-interim-dot"></span> {{ interimCaption }}
+      </div>
+      <div class="gm-tx-list">
+        <div *ngFor="let e of transcripts" class="gm-tx-row">
+          <div class="gm-tx-meta">
+            <span class="gm-tx-who">{{ e.speaker }}</span>
+            <span class="gm-tx-ts">{{ formatTime(e.timestamp) }}</span>
+          </div>
+          <p class="gm-tx-text">{{ e.text }}</p>
+        </div>
+        <div *ngIf="transcripts.length === 0" class="gm-sb-empty">
+          {{ isCaptionOn ? 'Listening… start speaking!' : 'Transcript will appear here' }}
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══════════════ BOTTOM CONTROL BAR ══════════════════════════════════ -->
+  <div class="gm-ctrlbar">
+
+    <!-- Far left — spaces empty -->
+    <div class="gm-ctrl-far-left">
+    </div>
+
+    <!-- Center — primary controls -->
+    <div class="gm-ctrl-center">
+
+      <!-- Participants -->
+      <div class="gm-btn-grp">
+        <button class="gm-cbtn" title="Participants">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Stop Video / Camera -->
+      <div class="gm-btn-grp">
+        <button class="gm-cbtn" [class.gm-cbtn-off]="!isCameraOn" (click)="toggleCamera()"
+          [title]="isCameraOn ? 'Stop Video' : 'Start Video'">
+          <svg *ngIf="isCameraOn" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z" />
+          </svg>
+          <svg *ngIf="!isCameraOn" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path
+              d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10" />
+            <line x1="1" y1="1" x2="23" y2="23" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Mute -->
+      <div class="gm-btn-grp">
+        <button class="gm-cbtn" [class.gm-cbtn-off]="!isMicOn" (click)="toggleMic()"
+          [title]="isMicOn ? 'Mute' : 'Unmute'">
+          <svg *ngIf="isMicOn" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z" />
+          </svg>
+          <svg *ngIf="!isMicOn" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="1" y1="1" x2="23" y2="23" />
+            <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6" />
+            <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23" />
+            <line x1="12" y1="19" x2="12" y2="23" />
+            <line x1="8" y1="23" x2="16" y2="23" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Raise Hand -->
+      <div class="gm-btn-grp">
+        <button class="gm-cbtn" [class.gm-cbtn-active]="isHandRaised" (click)="toggleHandRaise()" title="Raise hand">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10.5V3a2 2 0 0 0-4 0v9" />
+            <path d="M6 12v-1.5a2 2 0 0 0-4 0V15a9 9 0 0 0 16.5 4.5l2-4.5" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Turn on captions -->
+      <div class="gm-btn-grp">
+        <button class="gm-cbtn" [class.gm-cbtn-active]="isCaptionOn" (click)="toggleCaption()" title="Captions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+            <path d="M8 12h2M12 12h4M8 16h8" />
+          </svg>
+        </button>
+      </div>
+
+      <button class="gm-cbtn" [class.gm-cbtn-active]="isTranscriptOpen" (click)="toggleTranscript()" title="Transcript">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="16" y1="13" x2="8" y2="13" />
+          <line x1="16" y1="17" x2="8" y2="17" />
+        </svg>
+      </button>
+
+      <!-- Leave Meeting -->
+      <div class="gm-btn-grp">
+        <button class="gm-cbtn gm-cbtn-hangup" (click)="leave()" title="Leave Meeting">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Share -->
+      <div class="gm-btn-grp">
+        <button class="gm-cbtn" [class.gm-cbtn-active]="isScreenSharing" (click)="shareScreen()" title="Share">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+            <line x1="12" y1="17" x2="12" y2="21" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Recording -->
+      <div class="gm-btn-grp">
+        <button class="gm-cbtn" [class.gm-cbtn-active]="isRecording" (click)="toggleRecording()" [title]="isRecording ? 'Stop Recording' : 'Start Recording'">
+          <svg *ngIf="!isRecording" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          <svg *ngIf="isRecording" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="6" width="12" height="12" rx="2" ry="2"></rect>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Chat -->
+      <div class="gm-btn-grp">
+        <button class="gm-cbtn" [class.gm-cbtn-active]="isChatOpen" (click)="toggleChat()" title="Chat">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" />
+          </svg>
+          <span class="gm-badge" *ngIf="unreadCount > 0">{{ unreadCount }}</span>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Far right spacer -->
+    <div class="gm-ctrl-far-right"></div>
+  </div>
+
+</div>
